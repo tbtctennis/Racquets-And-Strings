@@ -117,7 +117,10 @@ async function startPaidCheckout({ db, uid, key, kind, request, secretKey, resol
   }
   const ref = db.collection(PAID_INTENTS).doc(selected.id);
   await db.runTransaction(async (tx) => {
-    const intent = await tx.get(ref);
+    const [intent, currentKey] = await Promise.all([tx.get(ref), tx.get(keyRef)]);
+    if (currentKey.get('intentId') !== selected.id || selected.expiresAt <= Date.now()) {
+      throw new HttpsError('failed-precondition', 'This checkout expired. Start a new checkout.');
+    }
     if (intent.get('state') === 'creating') {
       tx.update(ref, { state: 'open', sessionId: session.id, url: session.url });
     } else if (intent.get('state') !== 'open' || intent.get('sessionId') !== session.id) {
