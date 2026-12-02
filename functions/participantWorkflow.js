@@ -101,13 +101,22 @@ exports.onParticipantCreated = onDocumentCreated(
     if (!participant || !participant.event_id || !participant.uid || participant.uid.startsWith('__loading_')) return;
     try {
       const eventSnap = await db().doc(`events/${participant.event_id}`).get();
-      if (eventSnap.exists && eventSnap.data()?.type === 'Tournaments') {
+      const eventData = eventSnap.data();
+      if (eventData?.type === 'Tournaments') {
         await db()
           .doc(`stats/${participant.uid}`)
           .set({ tournamentsPlayed: FieldValue.increment(1) }, { merge: true });
       }
       await seatParticipant(event.params.participantId, participant);
-      if (participant.partner_uid && participant.tournament_choice === 'Doubles') {
+      const isFeeBearing = eventData?.type === 'Tournaments' && eventData.stripe_entry_fee_cents > 0;
+      // A partner link on a paid draw describes the member's pairing. Each player must
+      // independently register and pay or use their own pass.
+      if (
+        participant.partner_uid &&
+        participant.tournament_choice === 'Doubles' &&
+        !participant.stripe_entry_source &&
+        !isFeeBearing
+      ) {
         const existing = await db()
           .collection('event_participants')
           .where('event_id', '==', participant.event_id)

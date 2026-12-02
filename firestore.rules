@@ -87,7 +87,7 @@ service cloud.firestore {
         'dateselected', 'created_at', 'status', 'withdrawn_reason', 'withdrawn_note',
         'withdrawn_at', 'withdrawn_by', 'zone', 'zone_override', 'req_zone_change', 'new_zone',
         'zone_change_requested', 'zone_change_requested_at', 'merged_zone', 'merged_into',
-        'removal', 'removal_at',
+        'removal', 'removal_at', 'stripe_entry_source',
       ];
     }
 
@@ -293,7 +293,28 @@ service cloud.firestore {
         optionalBoundedString(data, 'skill_level', 40) &&
         optionalTime(data, 'created_at') &&
         optionalBoundedList(data, 'zones', 20) &&
-        optionalBoundedList(data, 'organizer_ids', 50);
+        optionalBoundedList(data, 'organizer_ids', 50) &&
+        validTournamentEntryFee(data);
+    }
+
+    function validTournamentEntryFee(data) {
+      let fee = data.get('stripe_entry_fee_cents', 0);
+      return fee is int && (fee == 0 ||
+        (data.get('type', '') == 'Tournaments' && fee >= 50 && fee <= 99999999));
+    }
+
+    function isFreeEventRegistration(eventId) {
+      let event = get(/databases/$(database)/documents/events/$(eventId)).data;
+      return event.get('type', '') != 'Tournaments' || event.get('stripe_entry_fee_cents', 0) == 0;
+    }
+
+    function staysWithinPaidRegistration(before, after) {
+      return !after.diff(before).affectedKeys().hasAny(['stripe_entry_source']) &&
+        ((!before.keys().hasAny(['stripe_entry_source']) && isFreeEventRegistration(before.event_id)) ||
+          (after.get('tournament_choice', '') == before.get('tournament_choice', '') &&
+            !(after.get('status', 'active') == 'active' &&
+              (before.get('status', 'active') == 'withdrawn' ||
+                (before.get('removal', false) == true && after.get('removal', false) != true)))));
     }
 
     function validParticipantShape(data) {
@@ -672,12 +693,15 @@ service cloud.firestore {
           isManagerOfEvent(request.resource.data.event_id)
         ) &&
         request.resource.data.keys().hasOnly(eventParticipantFields()) &&
+        !request.resource.data.keys().hasAny(['stripe_entry_source']) &&
         validParticipantShape(request.resource.data) &&
         request.resource.data.event_id is string &&
+        isFreeEventRegistration(request.resource.data.event_id) &&
         request.resource.data.created_at is string;
 
       allow update: if isAuthenticated() &&
         validParticipantShape(request.resource.data) &&
+        staysWithinPaidRegistration(resource.data, request.resource.data) &&
         (
           (
             isManagerOfEvent(resource.data.event_id) &&

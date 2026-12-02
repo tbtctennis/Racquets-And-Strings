@@ -633,6 +633,48 @@ describe('Firestore authorization boundaries', () => {
     );
   });
 
+  test('configured paid draws accept staff fees and only receive server-created registrations', async () => {
+    const memberDb = dbFor('member-a');
+    const organizerDb = dbFor('organizer-a');
+    await seedDoc('preferences/organizer-a', { uid: 'organizer-a', event_creator: true });
+    const event = {
+      title: 'Paid tournament',
+      type: 'Tournaments',
+      creator_id: 'organizer-a',
+      stripe_entry_fee_cents: 2_500,
+    };
+    await assertSucceeds(setDoc(doc(organizerDb, 'events/paid-event'), event));
+    await assertSucceeds(setDoc(doc(organizerDb, 'events/free-event'), { ...event, stripe_entry_fee_cents: 0 }));
+    await assertFails(updateDoc(doc(memberDb, 'events/paid-event'), { stripe_entry_fee_cents: 0 }));
+    await assertFails(updateDoc(doc(organizerDb, 'events/paid-event'), { stripe_entry_fee_cents: 49 }));
+    await assertFails(updateDoc(doc(organizerDb, 'events/paid-event'), { stripe_entry_fee_cents: 2500.5 }));
+    await assertFails(setDoc(doc(organizerDb, 'events/social'), { ...event, type: 'Socials' }));
+    const registration = {
+      uid: 'member-a',
+      event_id: 'paid-event',
+      tournament_choice: 'Singles',
+      created_at: '2026-05-01T00:00:00.000Z',
+      status: 'active',
+    };
+    await assertFails(setDoc(doc(memberDb, 'event_participants/entry-a'), registration));
+    await assertFails(setDoc(doc(organizerDb, 'event_participants/entry-a'), registration));
+    await assertFails(
+      setDoc(doc(memberDb, 'event_participants/unknown-event'), { ...registration, event_id: 'unknown-event' }),
+    );
+    await assertSucceeds(
+      setDoc(doc(memberDb, 'event_participants/free-a'), { ...registration, event_id: 'free-event' }),
+    );
+    await assertFails(updateDoc(doc(organizerDb, 'event_participants/free-a'), { stripe_entry_source: 'payment' }));
+    await seedDoc('event_participants/entry-a', {
+      ...registration,
+      stripe_entry_source: 'payment',
+    });
+    await assertSucceeds(updateDoc(doc(memberDb, 'event_participants/entry-a'), { dateselected: ['2026-10-04'] }));
+    await assertFails(updateDoc(doc(organizerDb, 'event_participants/entry-a'), { tournament_choice: 'Doubles' }));
+    await assertSucceeds(updateDoc(doc(organizerDb, 'event_participants/entry-a'), { status: 'withdrawn' }));
+    await assertFails(updateDoc(doc(organizerDb, 'event_participants/entry-a'), { status: 'active' }));
+  });
+
   test('tournament matches stay organizer-controlled and score submissions are callable-only', async () => {
     await seedDoc('preferences/organizer-a', {
       uid: 'organizer-a',
