@@ -176,6 +176,9 @@ const recordCheckoutPayment = async (event, store, nowMs = Date.now()) => {
   }
 
   const metadata = sessionMetadata(session);
+  if (metadata.type === 'entry fee' || metadata.type === 'membership') {
+    throw new Error('Paid Checkout must match an app purchase.');
+  }
   const uid = String(metadata.uid || session.client_reference_id || '').trim();
   let userName = String(metadata.user_name || '').trim();
   if (!userName && store && typeof store.lookupUserName === 'function') {

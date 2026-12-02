@@ -47,6 +47,7 @@ async function startPaidCheckout({ db, uid, key, kind, request, secretKey, resol
   const keyRef = db.collection(CHECKOUT_KEYS).doc(key);
   const newId = randomUUID();
   const selected = await db.runTransaction(async (tx) => {
+    const now = Date.now();
     const currentKey = await tx.get(keyRef);
     if (currentKey.exists) {
       const active = await tx.get(db.collection(PAID_INTENTS).doc(currentKey.get('intentId')));
@@ -56,8 +57,11 @@ async function startPaidCheckout({ db, uid, key, kind, request, secretKey, resol
       if (['settled', 'review'].includes(active.get('state'))) {
         throw new HttpsError('already-exists', 'This checkout was already paid.');
       }
-      if (active.get('state') !== 'closed') {
-        const saved = active.data();
+      const saved = active.data();
+      // An unreturned session is never shown to a member. After its provider expiry, a
+      // new attempt can proceed even if the original response or expiry event was lost.
+      const expiredCreation = saved.state === 'creating' && saved.expiresAt <= now;
+      if (saved.state !== 'closed' && !expiredCreation) {
         if (matches && !matches(saved)) {
           throw new HttpsError('failed-precondition', 'An open Checkout already exists for another selection.');
         }
@@ -73,10 +77,9 @@ async function startPaidCheckout({ db, uid, key, kind, request, secretKey, resol
     if (typeof purchase.userName !== 'string' || !purchase.userName.trim()) {
       throw new HttpsError('failed-precondition', 'Add a name to your member profile before starting checkout.');
     }
-    const now = Date.now();
     if (
       purchase.expiresAt !== undefined &&
-      (!Number.isFinite(purchase.expiresAt) || purchase.expiresAt < now + 30 * 60_000)
+      (!Number.isFinite(purchase.expiresAt) || purchase.expiresAt < now + 31 * 60_000)
     ) {
       throw new HttpsError('failed-precondition', 'This offer closes too soon to start Stripe Checkout.');
     }
