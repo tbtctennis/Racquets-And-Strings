@@ -55,6 +55,11 @@ const main = async () => {
     [
       "const admin = require('firebase-admin');",
       'admin.initializeApp();',
+      `require(${JSON.stringify(path.join(root, 'tests', 'integration', 'support', 'stripePaidProviderStub.cjs'))}).installStripePaidProviderStub();`,
+      `Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'stripeTournament.js'))}));`,
+      `Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'stripeMembership.js'))}));`,
+      `Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'paymentsWebhook.js'))}));`,
+      `Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'completedResultCorrection.js'))}));`,
       `Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'rewards.js'))}));`,
       `Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'rallyPoints.js'))}));`,
       `Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'taskPoints.js'))}));`,
@@ -124,6 +129,12 @@ const main = async () => {
   const javaHome = path.join(homebrewJava, 'libexec/openjdk.jdk/Contents/Home');
   const env = {
     ...process.env,
+    STRIPE_PAID_PROJECT_ID: 'rands-functions-test',
+    STRIPE_MEMBERSHIP_SEASON_START: new Date(Date.now() - 86400_000).toISOString(),
+    STRIPE_MEMBERSHIP_SEASON_END: new Date(Date.now() + 7 * 86400_000).toISOString(),
+    STRIPE_SECRET_KEY: 'sk_test_local_placeholder',
+    STRIPE_WEBHOOK_SECRET: 'whsec_local_stripe_paid_placeholder',
+    EMAIL_DELIVERY_ENABLED: 'false',
     FIREBASE_AUTH_EMULATOR_HOST: `127.0.0.1:${authPort}`,
     FIREBASE_EMULATOR_PROJECT_ID: 'rands-functions-test',
     FIRESTORE_EMULATOR_HOST: `127.0.0.1:${firestorePort}`,
@@ -150,7 +161,7 @@ const main = async () => {
       'auth,firestore,functions',
       '--project',
       'rands-functions-test',
-      'node --test --test-concurrency=1 tests/integration/functions.emulator.test.mjs tests/integration/cancellationJourney.emulator.test.mjs tests/integration/callableAuth.emulator.test.mjs',
+      'node --test --test-concurrency=1 tests/integration/functions.emulator.test.mjs tests/integration/cancellationJourney.emulator.test.mjs tests/integration/callableAuth.emulator.test.mjs tests/integration/stripe-paid-entry-and-membership.test.mjs',
     ],
     { cwd: root, env, stdio: 'inherit' },
   );

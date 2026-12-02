@@ -19,7 +19,23 @@ const { REGION } = require('./lib/constants');
 const { firestorePaymentStore, processStripeWebhook } = require('./lib/stripeWebhook');
 const { safeId } = require('./lib/logging');
 
+const { recordPaidCheckout } = require('./lib/stripePaidSettlement');
+const { settleTournamentEntry } = require('./lib/stripeTournament');
+const { settleMembership } = require('./lib/stripeMembership');
+
 const stripeWebhookSecret = defineSecret('STRIPE_WEBHOOK_SECRET');
+
+function paymentStore(db) {
+  return {
+    ...firestorePaymentStore(db),
+    recordPaidCheckout: (event, nowMs) =>
+      recordPaidCheckout(event, {
+        db,
+        nowMs,
+        handlers: { tournament: settleTournamentEntry, membership: settleMembership },
+      }),
+  };
+}
 
 exports.stripeWebhook = onRequest(
   {
@@ -39,7 +55,7 @@ exports.stripeWebhook = onRequest(
         rawBody: req.rawBody,
         signature: req.headers['stripe-signature'],
         secret: stripeWebhookSecret.value(),
-        store: firestorePaymentStore(admin.firestore()),
+        store: paymentStore(admin.firestore()),
       });
       const record = outcome.result && outcome.result.record;
       logger.info('stripe webhook', {

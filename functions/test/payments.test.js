@@ -16,7 +16,7 @@ const {
 
 test('Functions payment helper stamps type and season and refuses card data', () => {
   assert.equal(PAYMENTS_COLLECTION, 'payments');
-  assert.deepEqual([...PAYMENT_TYPES], ['donation', 'court booking']);
+  assert.deepEqual([...PAYMENT_TYPES], ['donation', 'court booking', 'entry fee', 'membership']);
   assert.equal(PAYMENT_CURRENCY, 'cad');
   assert.equal(seasonFromDate('2026-05-12T15:01:00.000Z'), 'summer');
   assert.equal(seasonFromDate('2026-01-08T15:01:00.000Z'), 'winter');

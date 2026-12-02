@@ -11,10 +11,13 @@ const CHECKOUT_PAYMENT_METHODS = Object.freeze(['card', 'google_pay', 'apple_pay
 const MIN_DONATION_CENTS = 50;
 
 const localHost = (host) => host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]';
-const siteHost = (host) => host === 'www.racquetsandstrings.ca' || host === 'racquetsandstrings.ca';
+const siteHost = (host) =>
+  host === 'www.racquetsandstrings.ca' ||
+  host === 'racquetsandstrings.ca' ||
+  host === 'racquets-and-strings-staging.web.app';
 
 function requireStripeTestSecret(secretKey) {
-  if (typeof secretKey !== 'string' || !secretKey.startsWith('sk_test_')) {
+  if (typeof secretKey !== 'string' || !/^(sk|rk)_test_/.test(secretKey)) {
     throw new HttpsError('failed-precondition', 'Stripe test-mode secret is required.');
   }
   return secretKey;
@@ -144,13 +147,15 @@ function publicCheckoutSession(session) {
   return { id, url };
 }
 
-async function createStripeCheckoutSession(secretKey, params, fetchImpl = fetch) {
+async function createStripeCheckoutSession(secretKey, params, fetchImpl = fetch, options = {}) {
   requireStripeTestSecret(secretKey);
   const response = await fetchImpl(STRIPE_CHECKOUT_SESSIONS_URL, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${secretKey}`,
       'Content-Type': 'application/x-www-form-urlencoded',
+      ...(options.apiVersion ? { 'Stripe-Version': options.apiVersion } : {}),
+      ...(options.idempotencyKey ? { 'Idempotency-Key': options.idempotencyKey } : {}),
     },
     body: encodeStripeForm(params).join('&'),
   });
@@ -209,4 +214,5 @@ module.exports = {
   publicCheckoutSession,
   createStripeCheckoutSession,
   createCheckoutSession,
+  refuseCardData,
 };

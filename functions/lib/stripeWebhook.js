@@ -6,6 +6,7 @@
 
 const nodeCrypto = require('node:crypto');
 const { PAYMENTS_COLLECTION, buildPaymentRecord } = require('./payments');
+const { INTENT_FIELD } = require('./stripePaidCheckout');
 
 const STRIPE_SIGNATURE_TOLERANCE_SECONDS = 300;
 const CHECKOUT_COMPLETED = 'checkout.session.completed';
@@ -157,7 +158,15 @@ const recordCheckoutPayment = async (event, store, nowMs = Date.now()) => {
   if (!event || event.livemode !== false) {
     throw new Error('Live Stripe events are rejected; test mode only');
   }
-  if (event.type !== CHECKOUT_COMPLETED) {
+  if (
+    typeof event.type === 'string' &&
+    event.type.startsWith('checkout.session.') &&
+    event.data?.object?.metadata?.[INTENT_FIELD]
+  ) {
+    if (!store.recordPaidCheckout) throw new Error('Paid checkout handler is unavailable.');
+    return store.recordPaidCheckout(event, nowMs);
+  }
+  if (event.type !== CHECKOUT_COMPLETED && event.type !== 'checkout.session.async_payment_succeeded') {
     return { ignored: true, replayed: false, record: null };
   }
 

@@ -7,7 +7,7 @@
 const PAYMENTS_COLLECTION = 'payments';
 const PAYMENT_CURRENCY = 'cad';
 const PAYMENT_TIME_ZONE = 'America/Toronto';
-const PAYMENT_TYPES = Object.freeze(['donation', 'court booking']);
+const PAYMENT_TYPES = Object.freeze(['donation', 'court booking', 'entry fee', 'membership']);
 const PAYMENT_SEASONS = Object.freeze(['summer', 'winter']);
 const PAYMENT_STATES = Object.freeze(['succeeded', 'refunded']);
 const CANCELLATION_STATUSES = Object.freeze(['requested', 'approved', 'declined']);
@@ -153,7 +153,7 @@ const buildPaymentRecord = (input = {}) => {
 
   const type = input.type;
   if (!PAYMENT_TYPES.includes(type)) {
-    throw new Error('Payment type must be donation or court booking');
+    throw new Error('Unsupported payment type');
   }
 
   const paidAt = requireNonEmptyString(input.paid_at, 'paid_at');

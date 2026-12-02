@@ -75,6 +75,8 @@ Object.assign(exports, require('./claims'));
 Object.assign(exports, require('./serviceAdmin'));
 // Stripe test-mode Checkout sessions. Hosted surface only; no card data, no client keys.
 Object.assign(exports, require('./payments'));
+Object.assign(exports, require('./stripeTournament'));
+Object.assign(exports, require('./stripeMembership'));
 // Stripe test-mode checkout webhook — the only writer of a succeeded payments row.
 Object.assign(exports, require('./paymentsWebhook'));
 
