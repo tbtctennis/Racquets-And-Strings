@@ -69,3 +69,11 @@ Everyone remains a Member. Organizer, Provider, and Admin stack on top of member
 - The hardcoded super-admin UID is operationally brittle and requires a documented bootstrap/recovery process. **Owner ruling 2026-08-31: it stays hardcoded** ([VISION.md](../planning/VISION.md) §10.6) — the brittleness is accepted and the recovery process is still owed. One consequence is load-bearing: the deployed rules must carry a UID that exists in the project they are deployed to, and a second Firebase project has its own Auth tenant, so staging otherwise has no super-admin at all.
 - Provider access is the `providers/{id}` row linked by `member_uid`. Preference flags do not grant it.
 - Admin SDK functions bypass Firestore Rules, so trigger/callable authorization and input validation need separate tests.
+
+### Stripe paid access
+
+The paid access callables derive the member from Firebase Authentication. Checkout prices,
+membership seasons, and passes come from server state. Signed test events settle the payment
+and create an enrollment or entitlement in one transaction. The checkout intent, pass and
+redemption records are server-only. Paid tournament participants follow the same placement
+workflow and may be read under the existing event participant rules.
