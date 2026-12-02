@@ -45,24 +45,35 @@ function dateMillis(value) {
   return typeof value === 'string' ? Date.parse(value) : NaN;
 }
 
-function endOfDeadline(raw, graceDays = 0) {
-  if (!raw) return Infinity;
-  const timestamp = dateMillis(raw);
-  if (!Number.isFinite(timestamp)) return 0;
-  if (typeof raw !== 'string' || !LOCAL_DATE.test(raw)) return timestamp + graceDays * DAY_MS;
-  if (new Date(timestamp).toISOString().slice(0, 10) !== raw) return 0;
+function torontoMidnight(utcDay) {
   // Toronto midnight is 04:00Z or 05:00Z. At 04:00Z the offset is still
   // the midnight offset, including the days when clocks change at 02:00.
-  const nextDay = timestamp + (graceDays + 1) * DAY_MS;
-  const offset = TORONTO_OFFSET.formatToParts(new Date(nextDay + 4 * 3_600_000)).find(
+  const offset = TORONTO_OFFSET.formatToParts(new Date(utcDay + 4 * 3_600_000)).find(
     (part) => part.type === 'timeZoneName',
   )?.value;
   const hours = Number(offset?.replace('GMT', ''));
-  return Number.isFinite(hours) ? nextDay - hours * 3_600_000 - 1 : 0;
+  return Number.isFinite(hours) ? utcDay - hours * 3_600_000 : NaN;
+}
+
+function endOfDeadline(raw, graceDays = 0) {
+  if (!raw) return Infinity;
+  const timestamp = dateMillis(raw);
+  if (!Number.isFinite(timestamp)) return NaN;
+  if (typeof raw !== 'string' || !LOCAL_DATE.test(raw)) return timestamp + graceDays * DAY_MS;
+  if (new Date(timestamp).toISOString().slice(0, 10) !== raw) return NaN;
+  return torontoMidnight(timestamp + (graceDays + 1) * DAY_MS) - 1;
 }
 
 function eventStart(event) {
   return event.startDate || event.start_date || event.date;
+}
+
+function membershipEventStart(event) {
+  const start = eventStart(event);
+  if (typeof start !== 'string' || !LOCAL_DATE.test(start)) return start;
+  const timestamp = dateMillis(start);
+  if (!Number.isFinite(timestamp) || new Date(timestamp).toISOString().slice(0, 10) !== start) return NaN;
+  return torontoMidnight(timestamp);
 }
 
 function eventEnd(event) {
@@ -229,7 +240,14 @@ async function startTournamentEntry({
       });
       const poolRef = partnerPoolRef(db, participant);
       const pool = poolRef ? await tx.get(poolRef) : null;
-      if (await redeemMembershipEntry(tx, db, { uid, eventId: input.eventId, now, eventStartsAt: eventStart(event) })) {
+      if (
+        await redeemMembershipEntry(tx, db, {
+          uid,
+          eventId: input.eventId,
+          now,
+          eventStartsAt: membershipEventStart(event),
+        })
+      ) {
         writeRegistration(tx, registrationRef, participant, 'membership', now, pool);
         return { covered: true };
       }

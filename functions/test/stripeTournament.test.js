@@ -127,7 +127,12 @@ test('a membership-covered doubles draw creates its roster record and a partner-
   const { result } = await fixture.prepare(
     { ...entry, choice: 'Doubles', division: 'Mixed Doubles', partnerName: '' },
     async (_tx, _db, context) => {
-      assert.deepEqual(context, { uid: UID, eventId: EVENT, now: NOW, eventStartsAt: event.start_date });
+      assert.deepEqual(context, {
+        uid: UID,
+        eventId: EVENT,
+        now: NOW,
+        eventStartsAt: Date.parse('2026-12-05T05:00:00Z'),
+      });
       return true;
     },
   );
