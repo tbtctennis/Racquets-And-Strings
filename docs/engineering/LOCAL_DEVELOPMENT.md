@@ -214,5 +214,5 @@ flags are not deleted. Preference flags do not grant provider checks.
 - **Formatting reports an unexpected file:** add an ignore only when the path is generated or
   vendored. Fix first-party formatting instead of broadening exclusions.
 
-Stripe paid access uses a local provider fixture in `npm run test:functions:integration`. See the
+Stripe paid access uses a local provider fixture in `npm run test:functions:integration -- --stripe-only`. See the
 [staging runbook](../runbooks/STRIPE_PAID_ACCESS.md) for Firebase and Stripe setup and hosted checks.

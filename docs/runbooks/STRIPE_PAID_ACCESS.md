@@ -24,7 +24,7 @@ A browser redirect can show that verification is in progress. It cannot fulfil a
 
 ## Verify
 
-Run `npm run test:functions:integration` for the synthetic-provider rehearsal. Run the full
+Run `npm run test:functions:integration -- --stripe-only` for the synthetic-provider rehearsal. Run the full
 local gate with `npm run verify`. In the Stripe sandbox, exercise a test-card success, decline,
 3-D Secure, abandonment, and webhook redelivery. Verify one ledger record, and exactly one
 resulting enrollment or entitlement. Verify that the legacy contribution path still works.

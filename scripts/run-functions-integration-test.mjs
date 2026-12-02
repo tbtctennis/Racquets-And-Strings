@@ -7,6 +7,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const stripeOnly = process.argv.includes('--stripe-only');
+const stripeTests = 'tests/integration/stripe-paid-entry-and-membership.test.mjs';
+const otherTests = [
+  'tests/integration/functions.emulator.test.mjs',
+  'tests/integration/cancellationJourney.emulator.test.mjs',
+  'tests/integration/callableAuth.emulator.test.mjs',
+];
 const freePort = () =>
   new Promise((resolve, reject) => {
     const server = net.createServer();
@@ -63,48 +70,60 @@ const main = async () => {
       `Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'stripeTournament.js'))}));`,
       `Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'stripeMembership.js'))}));`,
       `Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'paymentsWebhook.js'))}));`,
-      `Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'completedResultCorrection.js'))}));`,
-      `Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'rewards.js'))}));`,
-      `Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'rallyPoints.js'))}));`,
-      `Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'taskPoints.js'))}));`,
-      `Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'accountLookup.js'))}));`,
-      ...(existsSync(path.join(root, 'functions', 'bookings.js'))
-        ? [`Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'bookings.js'))}));`]
-        : []),
-      ...(existsSync(path.join(root, 'functions', 'claims.js'))
-        ? [`Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'claims.js'))}));`]
-        : []),
-      ...(existsSync(path.join(root, 'functions', 'serviceAdmin.js'))
-        ? [`Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'serviceAdmin.js'))}));`]
-        : []),
-      ...(existsSync(path.join(root, 'functions', 'tournamentResults.js'))
-        ? [`Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'tournamentResults.js'))}));`]
-        : []),
-      ...(existsSync(path.join(root, 'functions', 'participantWorkflow.js'))
-        ? [
-            `Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'participantWorkflow.js'))}));`,
-          ]
-        : []),
-      ...(existsSync(path.join(root, 'functions', 'payments.js'))
-        ? [`Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'payments.js'))}));`]
-        : []),
-      ...(existsSync(path.join(root, 'functions', 'competitionResults.js'))
-        ? [`Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'competitionResults.js'))}));`]
-        : []),
-      ...(existsSync(path.join(root, 'functions', 'withdrawalWorkflow.js'))
-        ? [`Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'withdrawalWorkflow.js'))}));`]
-        : []),
-      ...(existsSync(path.join(root, 'functions', 'courtResolution.js'))
-        ? [`Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'courtResolution.js'))}));`]
-        : []),
-      ...(existsSync(path.join(root, 'functions', 'organizerAssignment.js'))
-        ? [
-            `Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'organizerAssignment.js'))}));`,
-          ]
-        : []),
-      ...(existsSync(path.join(root, 'functions', 'matchCancel.js'))
-        ? [`Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'matchCancel.js'))}));`]
-        : []),
+      ...(stripeOnly
+        ? []
+        : [
+            `Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'completedResultCorrection.js'))}));`,
+            `Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'rewards.js'))}));`,
+            `Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'rallyPoints.js'))}));`,
+            `Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'taskPoints.js'))}));`,
+            `Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'accountLookup.js'))}));`,
+            ...(existsSync(path.join(root, 'functions', 'bookings.js'))
+              ? [`Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'bookings.js'))}));`]
+              : []),
+            ...(existsSync(path.join(root, 'functions', 'claims.js'))
+              ? [`Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'claims.js'))}));`]
+              : []),
+            ...(existsSync(path.join(root, 'functions', 'serviceAdmin.js'))
+              ? [`Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'serviceAdmin.js'))}));`]
+              : []),
+            ...(existsSync(path.join(root, 'functions', 'tournamentResults.js'))
+              ? [
+                  `Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'tournamentResults.js'))}));`,
+                ]
+              : []),
+            ...(existsSync(path.join(root, 'functions', 'participantWorkflow.js'))
+              ? [
+                  `Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'participantWorkflow.js'))}));`,
+                ]
+              : []),
+            ...(existsSync(path.join(root, 'functions', 'payments.js'))
+              ? [`Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'payments.js'))}));`]
+              : []),
+            ...(existsSync(path.join(root, 'functions', 'competitionResults.js'))
+              ? [
+                  `Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'competitionResults.js'))}));`,
+                ]
+              : []),
+            ...(existsSync(path.join(root, 'functions', 'withdrawalWorkflow.js'))
+              ? [
+                  `Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'withdrawalWorkflow.js'))}));`,
+                ]
+              : []),
+            ...(existsSync(path.join(root, 'functions', 'courtResolution.js'))
+              ? [
+                  `Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'courtResolution.js'))}));`,
+                ]
+              : []),
+            ...(existsSync(path.join(root, 'functions', 'organizerAssignment.js'))
+              ? [
+                  `Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'organizerAssignment.js'))}));`,
+                ]
+              : []),
+            ...(existsSync(path.join(root, 'functions', 'matchCancel.js'))
+              ? [`Object.assign(exports, require(${JSON.stringify(path.join(root, 'functions', 'matchCancel.js'))}));`]
+              : []),
+          ]),
       '',
     ].join('\n'),
   );
@@ -165,7 +184,7 @@ const main = async () => {
       'auth,firestore,functions',
       '--project',
       'rands-functions-test',
-      'node --test --test-concurrency=1 tests/integration/functions.emulator.test.mjs tests/integration/cancellationJourney.emulator.test.mjs tests/integration/callableAuth.emulator.test.mjs tests/integration/stripe-paid-entry-and-membership.test.mjs',
+      `node --test --test-concurrency=1 ${[...(stripeOnly ? [] : otherTests), stripeTests].join(' ')}`,
     ],
     { cwd: root, env, stdio: 'inherit' },
   );
