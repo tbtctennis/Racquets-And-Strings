@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { AnimatePresence } from 'motion/react';
 import { ChevronRight, Plus, Trophy } from 'lucide-react';
 import { collection, getDocs, query, where } from 'firebase/firestore';
@@ -37,6 +37,8 @@ type CompletedEvent = { id: string; title: string; type: string; when: Date | nu
 export const Events: React.FC = () => {
   const { user, profile, loading: authLoading } = useAuth();
   const isEventCreator = !!profile?.preferences.event_creator;
+  const [searchParams] = useSearchParams();
+  const checkoutReturn = searchParams.get('tournamentCheckout');
 
   const {
     events,
@@ -49,13 +51,8 @@ export const Events: React.FC = () => {
     isFullyJoinedEvent,
     joinedCounts,
   } = useEvents();
-  const { selectedEvent, setSelectedEvent, joinForm, setJoinForm, joinError, joining, handleSubmitJoin } = useJoin({
-    user,
-    profile,
-    hasJoinedRegularEvent,
-    hasJoinedTournamentChoice,
-    hasJoinedAnyTournament,
-  });
+  const { selectedEvent, setSelectedEvent, joinForm, setJoinForm, joinError, coveredEntry, joining, handleSubmitJoin } =
+    useJoin({ user, profile, hasJoinedRegularEvent, hasJoinedTournamentChoice, hasJoinedAnyTournament });
 
   const [category, setCategory] = useState<EventCategory>('tournaments');
   const [tab, setTab] = useState<EventsTab>('upcoming');
@@ -189,6 +186,22 @@ export const Events: React.FC = () => {
       {eventFormMessage && !showEventForm && (
         <AlertMessage tone={eventFormMessage.type} className="mb-6">
           {eventFormMessage.text}
+        </AlertMessage>
+      )}
+
+      {coveredEntry && (
+        <AlertMessage tone="success" className="mb-4">
+          Your pass covered this entry. Check the event for your draw placement.
+        </AlertMessage>
+      )}
+      {!coveredEntry && checkoutReturn === 'success' && (
+        <AlertMessage tone="warning" className="mb-4">
+          Your registration will appear once payment is confirmed. Check your payment history for updates.
+        </AlertMessage>
+      )}
+      {!coveredEntry && checkoutReturn === 'cancel' && (
+        <AlertMessage tone="warning" className="mb-4">
+          Checkout was canceled. Reopen the tournament to finish registration.
         </AlertMessage>
       )}
 

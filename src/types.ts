@@ -182,6 +182,7 @@ export interface TennisEvent {
   zones?: string[] | undefined;
   tournament_format?: 'knockout' | 'rr' | undefined;
   tournament_choice?: 'Singles' | 'Doubles' | undefined;
+  stripe_entry_fee_cents?: number | undefined;
   // One-off per-event override: hides the Men's/Women's Retired Pro draw tabs on this event only —
   // the Retired Pro option (drawConfigs.ts) otherwise applies to every Singles tournament.
   // Same one-off per-event override, for the Men's/Women's Beginners draw tabs.

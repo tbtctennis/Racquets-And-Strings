@@ -2,6 +2,7 @@ import type { ContactData, EventParticipant, TennisEvent, UserData, UserPreferen
 import type { TournamentMatch } from '../pages/tournament/types';
 import type { ProviderRecord } from '../features/services/types';
 import { resolveZoneConfig } from '../features/tournament/domain/placement';
+import { tournamentEntryFeeCents } from '../utils/tournamentEntryFee';
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -105,6 +106,7 @@ export const normalizeEvent = (id: string, value: unknown): TennisEvent => {
       data.tournament_format === 'rr' ? 'rr' : data.tournament_format === 'knockout' ? 'knockout' : undefined,
     tournament_choice:
       data.tournament_choice === 'Singles' || data.tournament_choice === 'Doubles' ? data.tournament_choice : undefined,
+    stripe_entry_fee_cents: tournamentEntryFeeCents(data.stripe_entry_fee_cents),
     zone_draw_config: resolveZoneConfig({
       enabled: typeof rawConfig.enabled === 'boolean' ? rawConfig.enabled : true,
       buckets,

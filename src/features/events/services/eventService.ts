@@ -1,10 +1,11 @@
-import { addDoc, collection, doc, getDocs, updateDoc } from 'firebase/firestore';
+import { addDoc, collection, deleteField, doc, getDocs, updateDoc } from 'firebase/firestore';
 import { getDownloadURL, ref } from 'firebase/storage';
 import { db, storage } from '../../../lib/firebase';
 import { TennisEvent } from '../../../types';
 import { sortEventsByStartDate } from '../../../utils/eventDates';
 import { normalizeEvent } from '../../../lib/firestoreNormalization';
 import { EVENT_TYPES, isEventType, isTournamentType } from '../../../utils/eventTypes';
+import { parseTournamentEntryFee } from '../../../utils/tournamentEntryFee';
 
 export type DisplayEvent = TennisEvent & {
   imagePath?: string;
@@ -22,6 +23,7 @@ export type EventFormState = {
   skillLevel: string;
   tournamentFormat: 'knockout' | 'rr';
   tournamentChoice: 'Singles' | 'Doubles';
+  entryFeeCad: string;
 };
 
 export const INITIAL_EVENT_FORM: EventFormState = {
@@ -36,6 +38,7 @@ export const INITIAL_EVENT_FORM: EventFormState = {
   skillLevel: 'All',
   tournamentFormat: 'knockout',
   tournamentChoice: 'Singles',
+  entryFeeCad: '',
 };
 
 export const EVENT_SKILL_OPTIONS = ['All', '2.5+', '3.0+', '3.5+', '4.0+', '4.5+', '5.0+'];
@@ -77,11 +80,21 @@ export const validateEventForm = (eventForm: EventFormState) => {
   if (eventForm.joinLastDate && eventForm.joinLastDate > eventForm.endDate)
     return 'Join last date must be on or before the end date.';
   if (!eventForm.time.trim()) return 'Please enter the event time.';
+  if (isTournamentType(eventForm.type.trim()) && parseTournamentEntryFee(eventForm.entryFeeCad) === null)
+    return 'Enter a fee between $0.50 and $999,999.99 CAD, with up to two decimal places, or leave it blank.';
   return '';
 };
 
+function eventEntryFee(eventForm: EventFormState): number | undefined {
+  if (!isTournamentType(eventForm.type.trim())) return undefined;
+  const cents = parseTournamentEntryFee(eventForm.entryFeeCad);
+  if (cents === null) throw new Error('Invalid tournament entry fee.');
+  return cents || undefined;
+}
+
 export const createEvent = async (userId: string, eventForm: EventFormState, imageUrl: string) => {
   if (!isEventType(eventForm.type.trim())) throw new Error('Unsupported event type.');
+  const fee = eventEntryFee(eventForm);
   const newEvent = {
     title: eventForm.title.trim(),
     type: eventForm.type.trim(),
@@ -99,6 +112,7 @@ export const createEvent = async (userId: string, eventForm: EventFormState, ima
       tournament_format: eventForm.tournamentFormat,
       tournament_choice: eventForm.tournamentChoice,
     }),
+    ...(fee !== undefined && { stripe_entry_fee_cents: fee }),
   };
 
   const created = await addDoc(collection(db, 'events'), newEvent);
@@ -108,6 +122,7 @@ export const createEvent = async (userId: string, eventForm: EventFormState, ima
 /** Creator edits their own event's details. Never touches creator_id or created_at. */
 export const updateEvent = async (eventId: string, eventForm: EventFormState) => {
   if (!isEventType(eventForm.type.trim())) throw new Error('Unsupported event type.');
+  const fee = eventEntryFee(eventForm);
   const patch = {
     title: eventForm.title.trim(),
     type: eventForm.type.trim(),
@@ -124,8 +139,8 @@ export const updateEvent = async (eventId: string, eventForm: EventFormState) =>
       tournament_choice: eventForm.tournamentChoice,
     }),
   };
-  await updateDoc(doc(db, 'events', eventId), patch);
-  return patch;
+  await updateDoc(doc(db, 'events', eventId), { ...patch, stripe_entry_fee_cents: fee ?? deleteField() });
+  return { ...patch, stripe_entry_fee_cents: fee };
 };
 
 // Plain "YYYY-MM-DD"/"" only — a Firestore Timestamp on a legacy/admin-imported event doc isn't
@@ -145,4 +160,5 @@ export const formFromEvent = (event: DisplayEvent): EventFormState => ({
   skillLevel: event.skill_level || 'All',
   tournamentFormat: event.tournament_format || 'knockout',
   tournamentChoice: event.tournament_choice || 'Singles',
+  entryFeeCad: event.stripe_entry_fee_cents ? (event.stripe_entry_fee_cents / 100).toFixed(2) : '',
 });

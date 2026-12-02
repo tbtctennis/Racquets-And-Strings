@@ -32,7 +32,7 @@ const member = {
 
 test('payments collection records donations and court bookings without card data', () => {
   assert.equal(PAYMENTS_COLLECTION, 'payments');
-  assert.deepEqual([...PAYMENT_TYPES], ['donation', 'court booking']);
+  assert.deepEqual([...PAYMENT_TYPES], ['donation', 'court booking', 'entry fee', 'membership']);
   assert.deepEqual([...PAYMENT_SEASONS], ['summer', 'winter']);
   assert.deepEqual([...PAYMENT_STATES], ['succeeded', 'refunded']);
   assert.deepEqual([...CANCELLATION_STATUSES], ['requested', 'approved', 'declined']);

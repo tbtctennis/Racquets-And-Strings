@@ -1,4 +1,4 @@
-// Collection: payments/{paymentId} — donations now, court-booking rows when Book My Court arrives.
+// Collection: payments/{paymentId} — contributions, court bookings, tournament entries and memberships.
 // Server-written only (webhook + callables). No card data. Stripe ids are the refund handles.
 // Summer is May–November, winter December–April, both in America/Toronto.
 
@@ -6,7 +6,7 @@ export const PAYMENTS_COLLECTION = 'payments';
 export const PAYMENT_CURRENCY = 'cad';
 export const PAYMENT_TIME_ZONE = 'America/Toronto';
 
-export const PAYMENT_TYPES = ['donation', 'court booking'] as const;
+export const PAYMENT_TYPES = ['donation', 'court booking', 'entry fee', 'membership'] as const;
 export const PAYMENT_SEASONS = ['summer', 'winter'] as const;
 export const PAYMENT_STATES = ['succeeded', 'refunded'] as const;
 export const CANCELLATION_STATUSES = ['requested', 'approved', 'declined'] as const;
@@ -226,7 +226,7 @@ export function buildPaymentRecord(input: PaymentInput): Payment {
 
   const type = input.type;
   if (!isPaymentType(type)) {
-    throw new Error('Payment type must be donation or court booking');
+    throw new Error('Invalid payment type');
   }
 
   const paidAt = requireNonEmptyString(input.paid_at, 'paid_at');

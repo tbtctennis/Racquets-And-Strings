@@ -34,7 +34,7 @@ function memberVisibleState(payment: Payment): string {
 
 export const PaymentsList: React.FC<PaymentsListProps> = ({ items, now, requestingId, onRequestCancellation }) => {
   if (items.length === 0) {
-    return <EmptyState title="No payments yet" description="Donations you make will show up here." />;
+    return <EmptyState title="No payments yet" description="Your payments will show up here." />;
   }
 
   return (

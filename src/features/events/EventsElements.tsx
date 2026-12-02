@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { Calendar, CheckCircle2, MapPin, Pencil, Star } from 'lucide-react';
+import { Calendar, CheckCircle2, CreditCard, MapPin, Pencil, Star } from 'lucide-react';
 import { AlertMessage } from '../../components/AlertMessage';
 import { Button } from '../../components/Button';
 import { FieldError } from '../../components/FieldError';
@@ -41,6 +41,7 @@ import { SHARED_DRAW_CONSENT } from '../signup/sharedDrawConsent';
 import { zoneFromCourts } from '../../utils/zones';
 import { joinedDrawHref } from './joinedDrawHref';
 import { useCourtResolutions } from '../courts/courtResolutionService';
+import { formatCadCents } from '../payments/paidCheckout';
 
 // Events page presentation: event card, creator form, join sheet, schedule formatters.
 // Data access lives in ./services/eventService.ts and ./hooks/; shared form types in ./types.ts.
@@ -289,6 +290,12 @@ export const EventCard: React.FC<EventCardProps> = ({
                 {event.skill_level}
               </span>
             )}
+            {isTournament && event.stripe_entry_fee_cents && (
+              <span className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-fg/5 text-xs text-fg/70">
+                <CreditCard className="w-3 h-3 text-clay-fg shrink-0" />
+                {formatCadCents(event.stripe_entry_fee_cents)} entry
+              </span>
+            )}
             {isLoggedIn && (
               <span className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-fg/5 text-xs text-fg/70">
                 {joinedCount} joined
@@ -488,6 +495,26 @@ export const CreatorEventModal: React.FC<CreatorEventModalProps> = ({
           </div>
         )}
 
+        {isTournament && (
+          <div>
+            <label className={labelCls} htmlFor="ev-entry-fee">
+              Entry fee (CAD)
+            </label>
+            <input
+              id="ev-entry-fee"
+              inputMode="decimal"
+              value={eventForm.entryFeeCad}
+              onChange={(e) => set({ entryFeeCad: e.target.value })}
+              className={fieldCls}
+              placeholder="Free"
+              aria-describedby="event-entry-fee-help"
+            />
+            <p id="event-entry-fee-help" className="mt-1 text-xs text-fg/70">
+              Leave blank for a free tournament. Paid entries use Stripe.
+            </p>
+          </div>
+        )}
+
         <div>
           <label className={labelCls} htmlFor="ev-about">
             About {req}
@@ -557,6 +584,7 @@ export const JoinEventSheet: React.FC<JoinEventSheetProps> = ({
   const { user } = useAuth();
   const currentUserId = user?.uid;
   const isTournament = isTournamentEvent(event);
+  const entryFee = isTournament ? event.stripe_entry_fee_cents : undefined;
   const fixedChoice = event.tournament_choice; // set on new events; undefined on old events
 
   // ONE source of truth. This used to be `fixedChoice ?? joinForm.tournamentChoice` for display
@@ -585,7 +613,7 @@ export const JoinEventSheet: React.FC<JoinEventSheetProps> = ({
   }, [shippedCoords, runtimeCoords]);
 
   useEffect(() => {
-    if (!event.zones?.length) return;
+    if (!event.zones?.length || entryFee) return;
     let cancelled = false;
     fetch('/Tennis Courts Facilities - 4326.csv')
       .then((response) => (response.ok ? response.text() : ''))
@@ -600,7 +628,7 @@ export const JoinEventSheet: React.FC<JoinEventSheetProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [event.id, event.zones?.length]);
+  }, [entryFee, event.id, event.zones?.length]);
 
   const selectedCourts = joinForm.preferredCourts.length > 0 ? joinForm.preferredCourts : preferredCourts;
   const derivedZone = useMemo(
@@ -614,12 +642,18 @@ export const JoinEventSheet: React.FC<JoinEventSheetProps> = ({
   ).slice(0, 8);
 
   useEffect(() => {
-    if (!event.zones?.length || selectedCourts.length === 0 || (courtCoords.size === 0 && runtimeZones.size === 0))
+    if (
+      entryFee ||
+      !event.zones?.length ||
+      selectedCourts.length === 0 ||
+      (courtCoords.size === 0 && runtimeZones.size === 0)
+    )
       return;
     if (joinForm.preferredZone === derivedZone) return;
     setJoinForm({ ...joinForm, preferredZone: derivedZone });
   }, [
     derivedZone,
+    entryFee,
     event.zones?.length,
     joinForm,
     selectedCourts.length,
@@ -634,6 +668,14 @@ export const JoinEventSheet: React.FC<JoinEventSheetProps> = ({
     <Sheet onClose={onClose} ariaLabel={`Join ${event.title}`} maxWidthClassName="max-w-md">
       <div className="p-6 pt-3 space-y-4">
         <p className="text-sm text-fg/70">{joinedCount} joined</p>
+        {entryFee && (
+          <div className="rounded-xl border border-fg/10 bg-fg/5 px-3 py-2">
+            <p className="text-sm font-semibold text-fg">Entry fee {formatCadCents(entryFee)}</p>
+            <p className="text-xs text-fg/70">
+              An eligible pass covers this entry. Otherwise, review your fee in Stripe Checkout.
+            </p>
+          </div>
+        )}
         {isTournament ? (
           <>
             {/* Format — only for old events without a locked tournament_choice */}
@@ -674,7 +716,17 @@ export const JoinEventSheet: React.FC<JoinEventSheetProps> = ({
               </div>
             </div>
 
-            {event.zones?.length && (
+            {Boolean(event.zones?.length) && entryFee && (
+              <p className="text-sm text-fg/70">
+                {preferredCourts.length > 0
+                  ? 'Draw placement uses the preferred courts saved in your profile.'
+                  : 'Save a preferred court in your profile before joining this draw.'}{' '}
+                <Link to="/profile" className="font-semibold text-clay-fg underline">
+                  Open profile
+                </Link>
+              </p>
+            )}
+            {Boolean(event.zones?.length) && !entryFee && (
               <div className="rounded-xl border border-clay/30 bg-clay/5 p-3">
                 <p className="text-xs font-bold text-fg/70 uppercase tracking-widest mb-2">Preferred courts</p>
                 <p className="mb-2 text-xs text-fg/70">
@@ -849,8 +901,13 @@ export const JoinEventSheet: React.FC<JoinEventSheetProps> = ({
 
         <p className="text-xs text-fg/70">{SHARED_DRAW_CONSENT}</p>
 
-        <Button onClick={onSubmitJoin} isLoading={joining} disabled={joining || joining} className="w-full">
-          Join Event
+        <Button
+          onClick={onSubmitJoin}
+          isLoading={joining}
+          disabled={joining || Boolean(entryFee && event.zones?.length && preferredCourts.length === 0)}
+          className="w-full"
+        >
+          {entryFee ? 'Continue registration' : 'Join Event'}
         </Button>
       </div>
     </Sheet>

@@ -1,15 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, CreditCard } from 'lucide-react';
 import { AlertMessage } from '../components/AlertMessage';
 import { ListGroup } from '../components/ListGroup';
 import { Skeleton } from '../components/Skeleton';
 import { PaymentsList } from '../features/payments/PaymentsList';
+import { StripeMembershipPanel } from '../features/payments/StripeMembershipPanel';
 import { requestPaymentCancellation, usePayments } from '../features/payments/usePayments';
 
 export const Payments: React.FC = () => {
   const { items, loading } = usePayments();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [requestingId, setRequestingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -50,6 +52,11 @@ export const Payments: React.FC = () => {
           {error}
         </AlertMessage>
       ) : null}
+
+      <StripeMembershipPanel
+        paymentId={items.find((item) => item.type === 'membership')?.id}
+        checkoutReturn={searchParams.get('membershipCheckout')}
+      />
 
       {loading ? (
         <ListGroup title="Payments" className="rounded-3xl" labelledBy="payments-list">

@@ -9,6 +9,8 @@ import { DisplayEvent } from '../services/eventService';
 import { createEventParticipant } from '../services/eventRepository';
 import type { EventParticipantWrite } from '../services/eventParticipant';
 import { joinPool, poolCategoryForDivision } from '../services/partnerPool';
+import { createStripeTournamentCheckout } from '../../payments/checkoutSession';
+import { paidCheckoutUrls, redirectToStripeCheckout } from '../../payments/paidCheckout';
 
 interface Params {
   user: { uid: string; email: string | null } | null;
@@ -34,6 +36,7 @@ export function useJoin({
   const [joinForm, setJoinForm] = useState<JoinFormState>(INITIAL_JOIN_FORM);
   const [joinError, setJoinError] = useState('');
   const [joining, setJoining] = useState(false);
+  const [coveredEntry, setCoveredEntry] = useState(false);
 
   const participantName = profile?.user.name?.trim() || user?.email || '';
 
@@ -50,6 +53,7 @@ export function useJoin({
       preferredZone: profile?.preferences?.preferred_zone ?? '',
     });
     setJoinError('');
+    if (selectedEvent) setCoveredEntry(false);
   }, [selectedEvent?.id]);
 
   useEffect(() => {
@@ -59,7 +63,7 @@ export function useJoin({
   }, [joinError]);
 
   const handleSubmitJoin = async () => {
-    if (!selectedEvent || !user) return;
+    if (!selectedEvent || !user || joining) return;
 
     // The event's locked format always wins over whatever is in form state. Only an event with
     // no `tournament_choice` (older events) lets the player pick, and only those show the chips.
@@ -120,7 +124,9 @@ export function useJoin({
       setJoinError('Please select a division.');
       return;
     }
-    const preferredCourts = joinForm.preferredCourts;
+    const preferredCourts = selectedEvent.stripe_entry_fee_cents
+      ? (profile?.preferences?.preferred_courts ?? [])
+      : joinForm.preferredCourts;
     if (selectedEvent.zones?.length && preferredCourts.length === 0) {
       setJoinError('Choose at least one preferred court before joining this event.');
       return;
@@ -149,7 +155,31 @@ export function useJoin({
     }
     setJoining(true);
     setJoinError('');
+    setCoveredEntry(false);
     try {
+      if (selectedEvent.stripe_entry_fee_cents) {
+        const result = await createStripeTournamentCheckout({
+          eventId: selectedEvent.id,
+          choice,
+          division: joinForm.division,
+          ...(choice === 'Singles' && { seniors: joinForm.seniors }),
+          ...(choice === 'Doubles' && {
+            partnerName: joinForm.partnerName.trim(),
+            partnerUid: joinForm.partnerUid,
+            combinedSkill: Number(joinForm.combinedSkill || 3),
+          }),
+          ...paidCheckoutUrls(window.location.origin, 'tournament'),
+        });
+        if ('covered' in result) {
+          trackJoin();
+          setCoveredEntry(true);
+          setSelectedEvent(null);
+        } else {
+          redirectToStripeCheckout(result.url, (url) => window.location.assign(url));
+        }
+        return;
+      }
+
       const isWeekend = isWeekendMatchdaysEvent(selectedEvent);
       const dateselected = (() => {
         if (isWeekend) return joinForm.dateselected;
@@ -193,8 +223,14 @@ export function useJoin({
       trackJoin();
 
       setSelectedEvent(null);
-    } catch {
-      setJoinError('Could not join the event right now. Please try again.');
+    } catch (error) {
+      const code = error && typeof error === 'object' && 'code' in error ? error.code : '';
+      const entryMessage = error instanceof Error && code !== 'functions/internal' ? error.message : '';
+      setJoinError(
+        selectedEvent.stripe_entry_fee_cents
+          ? entryMessage || 'Could not start tournament checkout. Please try again.'
+          : 'Could not join the event right now. Please try again.',
+      );
     } finally {
       setJoining(false);
     }
@@ -206,6 +242,7 @@ export function useJoin({
     joinForm,
     setJoinForm,
     joinError,
+    coveredEntry,
     joining,
     handleSubmitJoin,
   };

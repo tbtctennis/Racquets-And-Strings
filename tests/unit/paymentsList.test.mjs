@@ -111,3 +111,29 @@ test('a requested cancellation is visible as pending and is not a refund', () =>
   assert.match(html, /Request cancellation of (?:CA)?\$30\.00 donation/);
   assert.equal((html.match(/>Request cancellation</g) || []).length, 1);
 });
+
+test('tournament entry fees and membership passes appear in payment history without donation cancellation', () => {
+  const items = [
+    buildPaymentRecord({
+      ...member,
+      id: 'winter-open',
+      type: 'entry fee',
+      amount: 12.5,
+      paid_at: now,
+    }),
+    buildPaymentRecord({
+      ...member,
+      id: 'season-pass',
+      type: 'membership',
+      amount: 60,
+      paid_at: now,
+    }),
+  ];
+
+  const html = renderToStaticMarkup(React.createElement(PaymentsList, { items, now }));
+  assert.match(html, /\$12\.50/);
+  assert.match(html, /entry fee/);
+  assert.match(html, /\$60\.00/);
+  assert.match(html, /membership/);
+  assert.doesNotMatch(html, /Request cancellation/);
+});
