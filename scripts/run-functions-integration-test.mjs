@@ -34,6 +34,10 @@ const main = async () => {
   const configPath = path.join(tempDir, 'firebase.json');
   const functionsPackage = JSON.parse(await readFile(path.join(root, 'functions', 'package.json'), 'utf8'));
   await mkdir(sourceDir);
+  await writeFile(
+    path.join(sourceDir, '.secret.local'),
+    'STRIPE_SECRET_KEY=sk_test_local_placeholder\nSTRIPE_WEBHOOK_SECRET=whsec_local_stripe_paid_placeholder\n',
+  );
   // 'junction' on Windows: a directory SYMLINK needs elevation there and fails with EPERM for
   // an ordinary user, while a junction does not. Ignored on POSIX.
   await symlink(
