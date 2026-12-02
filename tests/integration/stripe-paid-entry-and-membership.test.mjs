@@ -246,3 +246,18 @@ test('paid membership tiers activate on settlement and cover only their eligible
   assert.equal((await db.collection('payments').where('uid', '==', full.uid).get()).size, 1);
   assert.equal((await db.collection('payments').where('uid', '==', limited.uid).get()).size, 1);
 });
+
+test('a paid entry is kept for review when the tournament draw changes during Checkout', async () => {
+  const player = await member('Changed draw buyer');
+  const eventId = await tournament();
+  const checkout = await tournamentCheckout(player, eventId);
+  assertCheckout(checkout, 2500);
+  await db.doc(`events/${eventId}`).update({ tournament_choice: 'Doubles' });
+
+  await stripeEvent(player, checkout, 2500, 'checkout.session.completed', 'paid');
+  assert.equal((await payment(checkout.id)).state, 'succeeded');
+  assert.deepEqual(await entries(player, eventId), []);
+  const review = await db.doc(`stripePaidCheckoutReviews/${checkout.id}`).get();
+  assert.equal(review.get('paymentId'), checkout.id);
+  assert.match(review.get('reason'), /tournament or draw changed/i);
+});
