@@ -72,3 +72,6 @@ the request pending and the badge intact.
 **Code:** `src/features/payments/refundMeaning.ts`, `functions/lib/refundMeaning.js`.
 
 **Regression test:** `tests/unit/refundMeaning.test.mjs`, `functions/test/payments.test.js`.
+
+The Contributor Badge is earned through contributions. Stripe paid tournament entry and season
+passes use their own payment types and eligibility rules. See the [paid access ruling](../planning/decisions/DECISIONS-2026-12-02.md).

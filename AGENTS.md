@@ -15,13 +15,13 @@ table into this file.
 
 ## 1. Project identity
 
-|                         |                                                      |
-| ----------------------- | ---------------------------------------------------- |
-| **What this is**        | Public product repo for Racquets & Strings           |
-| **Team**                | TBTC Tennis                                          |
-| **GitHub**              | `https://github.com/tbtctennis/Racquets-And-Strings` |
-| **origin**              | `tbtctennis/Racquets-And-Strings`                    |
-| **Default branch**      | `main`                                               |
+|                         |                                                            |
+| ----------------------- | ---------------------------------------------------------- |
+| **What this is**        | Public product repo for Racquets & Strings                 |
+| **Team**                | TBTC Tennis                                                |
+| **GitHub**              | `https://github.com/tbtctennis/Racquets-And-Strings`       |
+| **origin**              | `tbtctennis/Racquets-And-Strings`                          |
+| **Default branch**      | `main`                                                     |
 | **Production Firebase** | `toronto-tennis-league` — never target it for routine work |
 
 Do not force-push. Do not rewrite origin history.
@@ -159,7 +159,7 @@ Tags: see `docs/development/TAGS.md`. Multi-tag. Do not invent a tag without add
 - Stored status words: `confirmed`, `declined`, `withdrawn`, `completed`. A member sees only **Pending** or **Done**.
 - **One result model** for tournament, challenge, and rally.
 - **Connections** unlock contacts and profile cards. Only the global leaderboard is visible across locations.
-- Never a paid membership. Stripe test mode only until M6.
+- Free membership remains available. The dated Stripe paid-access ruling covers test tournament entry and seasonal passes. Stripe is test mode only.
 
 ## 9. Invariants
 

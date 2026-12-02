@@ -4,14 +4,14 @@
 > all answered). Everything below is the owner's answer, recorded; where a recommendation
 > was overridden, the owner's ruling stands.
 
-|              |                                                                                                                                                                       |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Date**     | 2026-08-31                                                                                                                                                            |
-| **Beta**     | 3rd week of September 2026, on a staging Firebase project                                                                                                             |
-| **Platform** | PWA + website this season; native revisited after winter                                                                                                              |
-| **Rulings**  | [DECISIONS-2026-08-29.md](decisions/DECISIONS-2026-08-29.md) · [2026-08-31](specs/2026-08-31-vision-gaps-design.md)                                                             |
+|              |                                                                                                                                                                                               |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Date**     | 2026-08-31                                                                                                                                                                                    |
+| **Beta**     | 3rd week of September 2026, on a staging Firebase project                                                                                                                                     |
+| **Platform** | PWA + website this season; native revisited after winter                                                                                                                                      |
+| **Rulings**  | [DECISIONS-2026-08-29.md](decisions/DECISIONS-2026-08-29.md) · [2026-08-31](specs/2026-08-31-vision-gaps-design.md)                                                                           |
 | **Delivery** | [D6](sprints/d6-d9/SPRINT-D6.md) → M1 · [D7](sprints/d6-d9/SPRINT-D7.md) → M2 · [D8](sprints/d6-d9/SPRINT-D8.md) → M3 · [D9](sprints/d6-d9/SPRINT-D9.md) → M4 · [task queue](tasks/README.md) |
-| **Contains** | §1–§9 the vision · §10 the 2026-08-31 gap rulings · §11 pending work outside sprints D6–D8                                                                            |
+| **Contains** | §1–§9 the vision · §10 the 2026-08-31 gap rulings · §11 pending work outside sprints D6–D8                                                                                                    |
 
 ---
 
@@ -239,7 +239,7 @@ The M8 season dashboard exists so these are read from a screen, not from databas
 
 ## 7 · Money
 
-- **Never a paid membership.** Free for members.
+- **Membership.** Free access remains available. Optional paid season passes and tournament entry use test-mode Stripe under the [December 2 ruling](decisions/DECISIONS-2026-12-02.md).
 - **Donations** (from beta): Stripe gateway with cards + Google/Apple Pay, payments-and-donors
   collection, Contributor Badge, refund path tested.
 - **Winter courts** (Oct–Dec): partner with bubble organizations, present availability for all
@@ -281,7 +281,7 @@ The M8 season dashboard exists so these are read from a screen, not from databas
 | **League year**                                          | The year a league-points column belongs to (`leaguePoints26`, `leaguePoints27`…). At the boundary the column halves into the next one — §10.5                                                                 |
 | **Carry-forward**                                        | Half of the previous league year's standing, seeded into the new year's column. It moves that year's league points, never the wallet                                                                          |
 | **Wallet**                                               | What a member can actually spend: every league point ever earned, plus task points, minus points already redeemed. Never halved — §10.8                                                                       |
-| **Live bug**                                             | A problem found once the beta is live. Recorded in [BACKLOG.md](history/BACKLOG-BLG.md) and queued; it never stops the beta — §10.7                                                                                    |
+| **Live bug**                                             | A problem found once the beta is live. Recorded in [BACKLOG.md](history/BACKLOG-BLG.md) and queued; it never stops the beta — §10.7                                                                           |
 
 ## 9 · Notes
 
@@ -675,8 +675,8 @@ schedules**.
 One item in block 1 may already be partly built. It is recorded here rather than resolved,
 because the answer changes what that block costs.
 
-| Question                                  | What the evidence says                                                                                                                                                                                                                                                                                                                                                 |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Question                                  | What the evidence says                                                                                                                                                                                                                                                                                                                                                       |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Does the draw download already exist?** | `src/pages/tournament/bracketImage.ts` exports an `RRContactMap` of phone and email and renders a contact column with a phone-first fallback; `Tournament.tsx` imports it, and [FUTURE-WORK.md](deferred/FUTURE-WORK.md) records BLG0004 **closed** by that file. Ruling 8 and D7 both state the only existing control is an error-boundary fallback and that this is new UI |
 
 Either the existing bracket-image export already satisfies part of block 1 item 4, or two

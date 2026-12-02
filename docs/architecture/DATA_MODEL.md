@@ -139,6 +139,6 @@ Validation is local-only. No production deployment or data mutation was performe
 
 **Join courts.** `event_participants` carry the preferred court chosen at join; zone is derived; Unplaced is explicit.
 
-**Payments.** `payments/{paymentId}` is modelled on the shape contract for D9 (donations now, court-booking rows later). It is not a new database. Live Functions do not write it yet.
+**Payments.** The owner-only `payments/{paymentId}` ledger includes Stripe test contributions, tournament entry, and membership, alongside legacy court-booking rows. The signed webhook writes the ledger. Server-only checkout intents, membership entitlements and redemptions support paid entry and passes. See [Stripe paid access](../runbooks/STRIPE_PAID_ACCESS.md).
 
 Diagram: [Firestore data model](diagrams/firestore-data-model.md).
